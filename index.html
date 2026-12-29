@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lycoris radiata</title>
+<meta name="claude:search" content="Animación 3D de una Lycoris radiata (lirio araña rojo, higanbana) formada por miles de letras luminosas sobre fondo negro. La flor crece, se abre y suelta letras mientras abajo se escribe su código Python. Se gira arrastrando con el dedo o el ratón.">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#cdd6d8;overflow:hidden;color-scheme:dark}
+body{font:16px/1.5 ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
+#hud{pointer-events:none}
+#aviso{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+#aviso[hidden]{display:none}
+</style></head><body>
+<canvas id="gl" role="img" aria-label="Lycoris radiata roja hecha de letras que crece, florece y gira"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+<p id="aviso" hidden></p>
+<script>
+{
+// ------------------------------------------------ datos de lycoris.py
+const TEXTO = "lycoris radiata * ";       // la flor se escribe con este texto
+const FLORES = 6, TEPALOS = 6, LARGO = 1.30, ANCHO = .054;
+const CAMARA = 9, ESCALA = 268, AVANCE = .62, DURACION = 15, FRAMES = 450;
+const RNG = {"az": [0.1063, 0.0027, 0.1143, -0.1006, 0.0258, -0.0296], "el": [44.057, 25.2358, 46.1491, 36.3182, 47.0665, 34.3146], "alto": [0.125, 0.223, 0.1792, -0.0189, 0.0081, 0.2145], "radio": [0.5009, 0.6478, 0.6435, 0.5842, 0.5545, 0.5501], "tep": [[0.0889, 149.3409, 3.7998, 6.1663], [0.0519, 180.769, 5.4205, 6.3774], [-0.1136, 156.8624, 3.0551, 5.0977], [-0.1186, 176.5311, 6.1948, 6.1769], [-0.0443, 170.2667, 1.8848, 6.1111], [-0.0529, 174.1295, 6.2228, 6.4794], [0.0919, 180.6405, 4.4617, 5.8317], [0.1016, 139.4865, 2.3318, 5.9089], [-0.0053, 174.6429, 1.229, 5.0934], [-0.0896, 183.1391, 0.8365, 5.3391], [-0.0295, 166.1711, 4.9272, 5.118], [0.1035, 173.1396, 2.0221, 5.284], [0.023, 164.7345, 1.6851, 5.2541], [0.064, 168.6338, 5.0416, 5.3294], [0.0536, 138.7302, 0.0462, 5.2692], [0.0677, 162.0035, 3.8852, 5.8888], [0.0326, 151.1453, 4.5398, 5.022], [-0.0295, 137.7332, 0.7927, 6.3569], [0.0246, 174.5465, 3.816, 5.8578], [0.0708, 166.1575, 3.215, 5.8348], [0.0165, 152.1013, 4.2069, 5.6103], [0.0371, 159.2387, 4.7151, 6.0396], [-0.1105, 174.1078, 5.6491, 5.4965], [0.0559, 177.2648, 3.1425, 5.1936], [0.0556, 176.9344, 1.9627, 5.3278], [0.064, 160.8087, 0.0946, 5.2935], [-0.0678, 164.081, 3.5219, 5.7756], [-0.0381, 154.6196, 3.1525, 5.8533], [0.0156, 170.7726, 6.2633, 6.1232], [-0.0023, 183.8508, 0.7882, 6.429], [0.0002, 159.1694, 5.3493, 5.9132], [0.0772, 153.4463, 3.4878, 5.9733], [-0.0633, 173.1918, 0.9797, 5.1998], [-0.0553, 175.4962, 2.9958, 5.0525], [-0.0725, 163.1765, 0.3835, 5.4741], [-0.0692, 169.4758, 0.9138, 5.5556]], "est": [[109.8713, 1.0091], [107.8744, 0.916], [105.66, 1.0765], [99.8553, 0.9202], [114.8315, 1.0217], [93.5214, 1.021], [115.7968, 0.9377], [111.9081, 1.0258], [94.2069, 0.9333], [114.7164, 0.9613], [100.359, 1.0181], [100.3285, 0.9], [95.2872, 0.985], [109.3155, 1.0091], [100.0455, 0.9344], [109.9704, 0.9337], [108.2658, 0.9895], [103.4618, 0.9691], [93.6837, 0.9306], [105.9617, 0.9497], [88.3981, 0.9347], [113.7936, 1.0281], [104.2473, 0.9723], [110.9019, 0.9474], [105.726, 0.9022], [106.0791, 1.0751], [107.8346, 0.9138], [104.5623, 0.957], [113.7515, 0.9033], [88.3326, 0.9173], [97.5004, 1.0588], [103.8101, 1.0192], [89.2416, 0.9315], [98.6608, 1.013], [109.042, 1.0034], [95.8261, 0.9323], [99.8049, 0.9461], [109.2778, 1.0608], [110.5161, 0.9218], [110.0419, 0.9027], [91.7855, 1.0261], [97.0241, 1.0489]]};      // los mismos numeros al azar que usa numpy
+const PASOS = [{"t": 0, "fn": "grow_stem", "label": "creciendo tallo", "first": 82, "src": ["def grow_stem(nu=90, nv=13):", "    \"\"\"Escapo floral: un tubo liso, sin hojas.\"\"\"", "    u = np.linspace(0, 1, nu)[:, None]", "    ang = np.linspace(-np.pi, np.pi, nv)[None]", "    r = 0.062 - 0.016 * u", "    x = 0.10 * np.sin(u * 2.6) - 0.10 * np.sin(2.6)", "    z = -3.4 + 3.4 * u", "    return np.stack([x + r * np.cos(ang), r * np.sin(ang),", "                     z + 0 * ang], -1)[None]"]}, {"t": 0.15, "fn": "curl_tepals", "label": "abriendo tepalos", "first": 93, "src": ["def curl_tepals(bloom, nu=80, nv=15):", "    \"\"\"Seis tepalos por flor que se enrollan hacia atras.\"\"\"", "    a, e1, e2 = flower_axes(bloom)", "    centro = flower_centers(bloom)", "    rng = np.random.default_rng(9)", "    s = np.linspace(0, 1, nu)", "    v = np.linspace(-1, 1, nv)", "    out = []", "    for i in range(FLORES):", "        for k in range(TEPALOS):", "            th = (k + rng.uniform(-.12, .12)) / TEPALOS * 2 * np.pi", "            curl = rng.uniform(135, 185)", "            phase, freq = rng.uniform(0, 6.3), rng.uniform(5, 6.5)", "            r = np.cos(th) * e1[i] + np.sin(th) * e2[i]", "            w = np.cross(a[i], r)", "            # el angulo crece a lo largo del petalo: eso es el rizo", "            ang = np.radians(4 + bloom * (18 + curl * s ** 1.5))[:, None]", "            step = np.cos(ang) * a[i] + np.sin(ang) * r", "            n = -np.sin(ang) * a[i] + np.cos(ang) * r", "            length = LARGO * (0.45 + 0.55 * bloom)", "            line = np.cumsum(step, 0) / nu * length + centro[i]", "            half = ANCHO * (0.22 + 0.78 * np.sin(np.pi * s ** .8) ** .7)", "            half = half * (1 - s ** 14) * (0.45 + 0.55 * bloom)", "            # borde ondulado, tipico de la especie", "            wave = np.sin(2 * np.pi * freq * s + phase)[:, None] * v ** 2", "            wave = 0.034 * bloom * wave - 0.014 * (1 - v ** 2)", "            out.append(line[:, None] + w * (half[:, None] * v)[..., None]", "                       + n[:, None] * wave[..., None])", "    return np.array(out)"]}, {"t": 0.3, "fn": "gather", "label": "reuniendo letras", "first": 198, "src": ["def gather(age, home, seed, t):", "    \"\"\"Las letras llegan en remolino y encajan en su lugar.\"\"\"", "    a = (1 - smooth(0, 1.7, age))[:, None]", "    ang = seed * 40 + 2.5 * a[:, 0] + t", "    ring = np.stack([np.cos(ang), np.sin(ang), 3.2 * (seed * 91 % 1) - 2.0], -1)", "    cloud = ring * [.75, .75, 1] * (.5 + seed[:, None])", "    return home + a ** 1.5 * cloud + .12 * a * flow(home * 2, t)"]}, {"t": 0.4, "fn": "arch_stamens", "label": "arqueando estambres", "first": 124, "src": ["def arch_stamens(bloom, reach, nu=60):", "    \"\"\"Estambres: salen de la flor y se arquean hacia el cielo.\"\"\"", "    a, e1, e2 = flower_axes(bloom)", "    centro = flower_centers(bloom)", "    rng = np.random.default_rng(21)", "    s = np.linspace(0, 1, nu)[:, None]", "    out = []", "    for i in range(FLORES):", "        up = unit(ARRIBA - a[i] * a[i][2])", "        for k in range(TEPALOS + 1):          # 6 estambres + 1 estilo", "            th = (k + .5) / (TEPALOS + 1) * 2 * np.pi", "            r = np.cos(th) * e1[i] + np.sin(th) * e2[i]", "            bend = np.radians(-24 + rng.uniform(88, 116) * s ** 1.15)", "            step = unit(np.cos(bend) * a[i] + np.sin(bend) * up + .27 * r)", "            length = (0.3 + 1.62 * reach) * rng.uniform(.9, 1.08)", "            line = np.cumsum(step, 0) / nu * length + centro[i]", "            out.append(line)", "    return np.repeat(np.array(out)[:, :, None], 2, axis=2)"]}, {"t": 0.56, "fn": "lay_text", "label": "imprimiendo texto", "first": 162, "src": ["def lay_text(sheet, size):", "    \"\"\"Acomoda renglones de texto a lo largo de una hoja 3D.\"\"\"", "    nu, nv = sheet.shape[:2]", "    grid = np.linspace(0, 1, nu)", "    across = np.linalg.norm(np.diff(sheet, axis=1), axis=-1).sum(1)", "    rows = max(1, int(across.max() / (size * 1.05)))", "    out = []", "    for row in range(rows):", "        v = (row + .5) / rows", "        j = min(int(v * (nv - 1)), nv - 2)", "        line = sheet[:, j]", "        walk = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]", "        count = int(walk[-1] / (size * AVANCE))", "        if count < 1:", "            continue", "        u = np.interp((np.arange(count) + .5) / count * walk[-1], walk, grid)", "        # donde el petalo se angosta caben menos renglones", "        fit = np.interp(u, grid, across) / (size * 1.05)", "        prev = (row - .5) / rows", "        keep = np.floor(v * fit) > np.floor(prev * fit) if row else fit >= 0", "        out.append(np.stack([u, np.full(count, v), np.arange(count) + row * 7.0]", "                            )[:, keep])", "    return np.concatenate(out, axis=1)"]}, {"t": 0.72, "fn": "drift", "label": "soltando letras", "first": 215, "src": ["def drift(age, home, normal, seed, t):", "    \"\"\"Los caracteres se sueltan, suben y se apagan.\"\"\"", "    a = np.maximum(age, 0)[:, None]", "    push = normal * (0.22 * a + 0.04 * a ** 2)", "    rise = ARRIBA * 0.17 * a ** 1.5", "    wind = 0.11 * a * flow(home * 1.5 + seed[:, None] * 3, 0.7 * t)", "    return home + push + rise + wind, 1 - smooth(1.4, 3.6, age)"]}];
+
+const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const {sin, cos, PI, hypot, floor, max, min} = Math, rad = PI / 180;
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => mul(a, 1 / (hypot(...a) + 1e-9));
+const UP = [0, 0, 1];
+
+// ------------------------------------------------ geometria (malla = nu x nv por hoja)
+function flores(bloom) {
+  return RNG.az.map((da, i) => {
+    const az = i / FLORES * 2 * PI + da, el = (72 + (RNG.el[i] - 72) * bloom) * rad;
+    const a = [cos(az) * cos(el), sin(az) * cos(el), sin(el)], e1 = unit(cross(UP, a));
+    return {a, e1, e2: cross(a, e1), c: add(mul(a, RNG.radio[i]), UP, RNG.alto[i] * bloom),
+            up: unit(add(UP, a, -a[2]))};
+  });
+}
+const G = {   // hojas, puntos a lo largo, puntos a lo ancho
+  stem:    {id: 0, n: 1, nu: 90, nv: 13, size: .034, face: 0},
+  tepal:   {id: 1, n: FLORES * TEPALOS, nu: 80, nv: 15, size: .0195, face: 0},
+  pedicel: {id: 2, n: FLORES, nu: 20, nv: 2, size: .046, face: 1},
+  stamen:  {id: 3, n: FLORES * (TEPALOS + 1), nu: 60, nv: 2, size: .030, face: 1},
+  anther:  {id: 4, n: FLORES * (TEPALOS + 1), nu: 8, nv: 2, size: .075, face: 1}};
+const TW = 90; let TH = 0;
+for (const g of Object.values(G)) { g.row = TH; TH += g.n * g.nv; }
+const malla = new Float32Array(TW * TH * 4);
+const put = (g, k, i, j, p) => malla.set(p, ((g.row + k * g.nv + j) * TW + i) * 4);
+const get = (g, k, i, j) => { const o = ((g.row + k * g.nv + j) * TW + i) * 4; return [malla[o], malla[o + 1], malla[o + 2]]; };
+
+function construir(bloom, reach) {
+  const F = flores(bloom), {stem, tepal, pedicel, stamen, anther} = G;
+  for (let i = 0; i < stem.nu; i++) for (let j = 0; j < stem.nv; j++) {
+    const u = i / (stem.nu - 1), an = -PI + 2 * PI * j / (stem.nv - 1), r = .062 - .016 * u;
+    put(stem, 0, i, j, [.1 * sin(u * 2.6) - .1 * sin(2.6) + r * cos(an), r * sin(an), -4.6 + 4.6 * u]);
+  }
+  const abre = .45 + .55 * bloom;
+  F.forEach((f, fi) => {
+    for (let k = 0; k < TEPALOS; k++) {
+      const h = fi * TEPALOS + k, [d, curl, phase, freq] = RNG.tep[h];
+      const th = (k + d) / TEPALOS * 2 * PI, r = add(mul(f.e1, cos(th)), f.e2, sin(th)), w = cross(f.a, r);
+      let p = f.c;
+      for (let i = 0; i < tepal.nu; i++) {
+        const s = i / (tepal.nu - 1), an = (4 + bloom * (18 + curl * s ** 1.5)) * rad;
+        p = add(add(p, f.a, cos(an) / tepal.nu * LARGO * abre), r, sin(an) / tepal.nu * LARGO * abre);
+        const n = add(mul(f.a, -sin(an)), r, cos(an));
+        const half = ANCHO * (.22 + .78 * max(0, sin(PI * s ** .8)) ** .7) * (1 - s ** 14) * abre;
+        for (let j = 0; j < tepal.nv; j++) {
+          const v = -1 + 2 * j / (tepal.nv - 1);
+          const wave = .034 * bloom * sin(2 * PI * freq * s + phase) * v * v - .014 * (1 - v * v);
+          put(tepal, h, i, j, add(add(p, w, half * v), n, wave));
+        }
+      }
+    }
+    for (let i = 0; i < pedicel.nu; i++) {
+      const s = i / (pedicel.nu - 1), p = add(mul(f.c, s), UP, .05 * sin(PI * s));
+      put(pedicel, fi, i, 0, p); put(pedicel, fi, i, 1, p);
+    }
+    for (let k = 0; k <= TEPALOS; k++) {
+      const h = fi * (TEPALOS + 1) + k, [giro, lg] = RNG.est[h], th = (k + .5) / (TEPALOS + 1) * 2 * PI;
+      const r = add(mul(f.e1, cos(th)), f.e2, sin(th)), L = (.3 + 1.62 * reach) * lg / stamen.nu;
+      let p = f.c, antes = p;
+      for (let i = 0; i < stamen.nu; i++) {
+        const b = (-24 + giro * (i / (stamen.nu - 1)) ** 1.15) * rad;
+        p = add(p, unit(add(add(mul(f.a, cos(b)), f.up, sin(b)), r, .27)), L);
+        if (i === stamen.nu - 6) antes = p;
+        put(stamen, h, i, 0, p); put(stamen, h, i, 1, p);
+      }
+      const c = unit(add(cross(unit(add(p, antes, -1)), UP), UP, .35));
+      for (let i = 0; i < anther.nu; i++) {
+        const q = add(p, c, -.11 + .22 * i / (anther.nu - 1));
+        put(anther, h, i, 0, q); put(anther, h, i, 1, q);
+      }
+    }
+  });
+}
+
+// ------------------------------------------------ texto sobre superficie
+function interp(x, xs, ys) {
+  let lo = 0, hi = xs.length - 1;
+  if (x <= xs[0]) return ys[0]; if (x >= xs[hi]) return ys[hi];
+  while (hi - lo > 1) { const m = lo + hi >> 1; xs[m] <= x ? lo = m : hi = m; }
+  return ys[lo] + (ys[hi] - ys[lo]) * (x - xs[lo]) / (xs[hi] - xs[lo] || 1);
+}
+function acomodar(g) {                       // lay_text() de cada hoja
+  const out = [], {nu, nv, size} = g, grid = Array.from({length: nu}, (_, i) => i / (nu - 1));
+  for (let k = 0; k < g.n; k++) {
+    const dist = (i, j, i2, j2) => hypot(...add(get(g, k, i, j), get(g, k, i2, j2), -1));
+    const across = grid.map((_, i) => { let s = 0; for (let j = 1; j < nv; j++) s += dist(i, j, i, j - 1); return s; });
+    const rows = max(1, floor(max(...across) / (size * 1.05)));
+    for (let row = 0; row < rows; row++) {
+      const v = (row + .5) / rows, j = min(floor(v * (nv - 1)), nv - 2), walk = [0];
+      for (let i = 1; i < nu; i++) walk.push(walk[i - 1] + dist(i, j, i - 1, j));
+      const count = floor(walk[nu - 1] / (size * AVANCE));
+      for (let c = 0; c < count; c++) {
+        const u = interp((c + .5) / count * walk[nu - 1], walk, grid);
+        const fit = interp(u, grid, across) / (size * 1.05);
+        if (row && floor(v * fit) <= floor((row - .5) / rows * fit)) continue;
+        out.push(u, v, k, (c + row * 7 + k * 5) % TEXTO.length, Math.random());
+      }
+    }
+  }
+  return new Float32Array(out);
+}
+
+// ------------------------------------------------ shaders
+const COMUN = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D malla; uniform float yaw; uniform vec2 vista; uniform float cy;
+vec3 punto(int i,int fila){return texelFetch(malla,ivec2(i,fila),0).xyz;}
+vec3 proyecta(vec3 p){
+  float c=cos(yaw),s=sin(yaw),ct=cos(.2),st=sin(.2);
+  float x=p.x*c-p.y*s,y=p.x*s+p.y*c,y2=y*ct-p.z*st,z=y*st+p.z*ct,d=${CAMARA}.+y2,f=${ESCALA}.*${CAMARA}./d;
+  return vec3(vista.x*.5+x*f,cy-z*f,d);}
+vec4 clip(vec3 s){return vec4(s.x/vista.x*2.-1.,1.-s.y/vista.y*2.,(s.z-3.)/7.-1.,1.);}
+`;
+const VS_FONDO = COMUN + `layout(location=0) in vec2 a;
+void main(){gl_Position=clip(proyecta(punto(int(a.x),int(a.y))));}`;
+const FS_FONDO = `#version 300 es
+precision mediump float; void main(){}`;
+const VS_LETRA = COMUN + `
+layout(location=0) in vec2 esq; layout(location=1) in vec3 uvk; layout(location=2) in vec2 cs;
+uniform sampler2D prof; uniform float t,tam; uniform ivec4 g; uniform int tipo; uniform bool cara;
+out vec2 uvA; out vec3 col;
+const vec3 ARR=vec3(0.,0.,1.);
+float sm(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
+vec3 un(vec3 v){return v/(length(v)+1e-9);}
+vec3 hoja(float u,float v){
+  float x=clamp(u,0.,1.)*float(g.y-1),y=clamp(v,0.,1.)*float(g.z-1);
+  int i=min(int(x),g.y-2),j=min(int(y),g.z-2),r=g.x+int(uvk.z+.5)*g.z+j; float f=x-float(i),h=y-float(j);
+  return mix(mix(punto(i,r),punto(i,r+1),h),mix(punto(i+1,r),punto(i+1,r+1),h),f);}
+vec3 viento(vec3 p,float t){return vec3(sin(2.1*p.z+t)+cos(1.7*p.y-t),sin(1.9*p.x+t)+cos(2.3*p.z+t),sin(1.6*p.y-t)+cos(2.*p.x+t));}
+void main(){
+  float u=uvk.x,v=uvk.y,seed=cs.y,seg=t*15.;
+  vec3 p=hoja(u,v),tan_=un(hoja(u+.012,v)-hoja(u-.012,v)),cam=vec3(-sin(yaw),-cos(yaw),.2),bit;
+  if(cara)bit=un(cross(cam,tan_));
+  else{bit=hoja(u,v+.05)-hoja(u,v-.05);bit=un(bit-tan_*dot(bit,tan_));}
+  vec3 nor=cross(tan_,bit);
+  // nacimiento, remolino y desprendimiento
+  float born=tipo==0?u*.17:tipo==1?.15+u*.12:tipo==2?.13+u*.04:tipo==3?.24+u*.2:.46;
+  float alpha=sm(0.,.035,t-born-seed*.02);
+  if(tipo!=0){
+    float a=1.-sm(0.,1.7,(t-born)*15.),an=seed*40.+2.5*a+seg;
+    vec3 nube=vec3(cos(an)*.75,sin(an)*.75,3.2*fract(seed*91.)-2.)*(.5+seed);
+    p+=pow(a,1.5)*nube+.12*a*viento(p*2.,seg);
+    float libre=fract(seed*7.13)<.2?.74+.24*seed:9.,ed=(t-libre)*15.,b=max(ed,0.);
+    p+=nor*(.22*b+.04*b*b)+ARR*.17*pow(b,1.5)+.11*b*viento(p*1.5+seed*3.,.7*seg);
+    alpha*=1.-sm(1.4,3.6,ed);
+  }
+  vec3 s=proyecta(p);
+  // oclusion y luz
+  float cerca=texture(prof,vec2(s.x/vista.x,1.-s.y/vista.y)).r*14.+3.;
+  float visto=s.z<cerca+.055?1.:.10;
+  vec3 luz=un(-.45*vec3(cos(yaw),-sin(yaw),0.)+.75*cam+.55*ARR);
+  float lit=cara?1.:.22+.95*pow(abs(dot(nor,luz)),1.3);
+  float sh=lit*clamp(1.25-(s.z-${CAMARA}.+1.)*.28,.35,1.3)*visto*alpha;
+  vec3 c;
+  if(tipo==0)c=mix(vec3(14,92,58),vec3(52,190,104),u);
+  else if(tipo==2)c=mix(vec3(60,180,90),vec3(215,50,60),u);
+  else if(tipo==3)c=mix(vec3(235,30,40),vec3(255,135,120),u);
+  else if(tipo==4){c=mix(vec3(105,22,30),vec3(165,52,48),seed);sh*=1.6;}
+  else c=mix(vec3(205,6,14),vec3(255,84,70),clamp(pow(abs(2.*v-1.),3.)*.75+pow(u,5.)*.3,0.,1.));
+  // letra inclinada segun su superficie, nunca en espejo
+  vec2 ex=(proyecta(p+tan_*.01)-s).xy*100.*tam,ey=(proyecta(p+bit*.01)-s).xy*100.*tam;
+  float area=ex.x*ey.y-ex.y*ey.x; if(area>0.)ey=-ey;
+  col=c/255.*sh*(.75+.5*seed)*96./max(abs(area),6.);
+  s.xy+=ex*((esq.x*12.-5.5)/12.)+ey*((8.-esq.y*16.)/12.);
+  uvA=vec2((cs.x+esq.x)/${TEXTO.length}.,esq.y);
+  gl_Position=alpha<.01?vec4(2.,2.,2.,1.):vec4(clip(s).xy,0.,1.);
+}`;
+const FS_LETRA = `#version 300 es
+precision highp float; in vec2 uvA; in vec3 col; uniform sampler2D atlas; uniform float gan; out vec4 o;
+void main(){o=vec4(col*texture(atlas,uvA).r*gan,1.);}`;
+const VS_PLANO = `#version 300 es
+out vec2 uv; void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const FS_BLUR = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D a; uniform vec2 paso; uniform float sg; out vec4 o;
+void main(){vec3 c=vec3(0.);float w=0.;for(int i=-9;i<=9;i++){float f=float(i),k=exp(-.5*f*f/(sg*sg));
+c+=texture(a,uv+paso*f).rgb*k;w+=k;}o=vec4(c/w,1.);}`;
+const FS_FIN = `#version 300 es
+precision highp float; in vec2 uv; uniform sampler2D a,b,c; uniform float gan; out vec4 o;
+void main(){vec3 i=(texture(a,uv).rgb*1.45+.6*(texture(b,uv).rgb*.55+texture(c,uv).rgb*.45))/gan;o=vec4(1.-exp(-1.5*i),1.);}`;
+
+// ------------------------------------------------ WebGL
+const $ = id => document.getElementById(id), lienzo = $('gl'), hud = $('hud'), h2 = hud.getContext('2d');
+const gl = lienzo.getContext('webgl2', {antialias: false, alpha: false, powerPreference: 'high-performance'});
+const avisar = m => { $('aviso').textContent = m; $('aviso').hidden = false; };
+if (!gl) avisar('Este navegador no puede mostrar la flor porque le falta WebGL 2. Prueba con Chrome o Safari actualizado.');
+else {
+  let P, tex, atlas, vaoFondo, idx, letras, dest, hdr, total = 0, vw = 1080, vh = 1920, vivo = true;
+
+  const programa = (vs, fs) => {
+    const p = gl.createProgram();
+    for (const [tipo, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
+    }
+    gl.linkProgram(p);
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); }
+    return {p, u};
+  };
+  const textura = (w, h, int, fmt, tipo, filtro, datos = null) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, int, w, h, 0, fmt, tipo, datos);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filtro);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  const objetivo = (w, h, prof) => {
+    const f = gl.createFramebuffer(); let t;
+    if (prof) t = textura(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+    else t = hdr ? textura(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR)
+                 : textura(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, prof ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (prof) { gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); }
+    return {f, t, w, h, ok: gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE};
+  };
+
+  function iniciar() {
+    P = {fondo: programa(VS_FONDO, FS_FONDO), letra: programa(VS_LETRA, FS_LETRA),
+         blur: programa(VS_PLANO, FS_BLUR), fin: programa(VS_PLANO, FS_FIN)};
+    hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+    if (hdr) hdr = objetivo(4, 4).ok;
+    construir(1, 1);
+    tex = textura(TW, TH, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, malla);
+    // atlas de letras
+    const px = 6, c = document.createElement('canvas'); c.width = 12 * px * TEXTO.length; c.height = 16 * px;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = `${12 * px}px "DejaVu Sans Mono",Menlo,Consolas,monospace`;
+    [...TEXTO].forEach((ch, i) => x.fillText(ch, (i * 12 + 2) * px, 11 * px));
+    atlas = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, atlas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    // superficies que tapan: tallo y tepalos
+    const ver = [], tri = []; idx = {};
+    for (const n of ['stem', 'tepal']) {
+      const g = G[n], ini = tri.length;
+      for (let k = 0; k < g.n; k++) {
+        const b = ver.length / 2;
+        for (let j = 0; j < g.nv; j++) for (let i = 0; i < g.nu; i++) ver.push(i, g.row + k * g.nv + j);
+        for (let j = 0; j < g.nv - 1; j++) for (let i = 0; i < g.nu - 1; i++) {
+          const q = b + j * g.nu + i; tri.push(q, q + 1, q + g.nu, q + 1, q + g.nu + 1, q + g.nu);
+        }
+      }
+      idx[n] = [ini, tri.length - ini];
+    }
+    const buf = (t, d) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; };
+    vaoFondo = gl.createVertexArray(); gl.bindVertexArray(vaoFondo);
+    buf(gl.ARRAY_BUFFER, new Float32Array(ver)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    buf(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tri));
+    gl.bindVertexArray(null);
+    const esq = buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
+    total = 0;
+    letras = Object.values(G).map(g => {
+      const d = acomodar(g), vao = gl.createVertexArray(), n = d.length / 5; total += n;
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, esq); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      buf(gl.ARRAY_BUFFER, d);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribDivisor(1, 1);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 20, 12); gl.vertexAttribDivisor(2, 1);
+      return {g, vao, n};
+    });
+    gl.bindVertexArray(null); dest = null; medir();
+  }
+
+  function medir() {
+    const cw = innerWidth || 1, ch = innerHeight || 1, dpr = min(devicePixelRatio || 1, 3);
+    vh = max(1920, 1080 * ch / cw); vw = vh * cw / ch;
+    const k = min(dpr, 1920 / vh * 1.25 * vh / ch, 2600 / max(cw, ch));
+    hud.width = Math.round(cw * dpr); hud.height = Math.round(ch * dpr);
+    const w = max(8, Math.round(cw * k)), h = max(8, Math.round(ch * k));
+    if (dest && lienzo.width === w && lienzo.height === h) return;
+    lienzo.width = w; lienzo.height = h;
+    if (dest) for (const d of Object.values(dest)) { gl.deleteFramebuffer(d.f); gl.deleteTexture(d.t); }
+    const q = n => [max(2, Math.round(vw / n)), max(2, Math.round(vh / n))];
+    dest = {prof: objetivo(...q(2), true), luz: objetivo(w, h), a: objetivo(...q(4)), a2: objetivo(...q(4)),
+            b: objetivo(...q(16)), b2: objetivo(...q(16))};
+  }
+
+  const usar = (p, tx) => {
+    gl.useProgram(p.p); let i = 0;
+    for (const n in tx) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx[n]); gl.uniform1i(p.u[n], i++); }
+  };
+  const hacia = d => { gl.bindFramebuffer(gl.FRAMEBUFFER, d ? d.f : null); gl.viewport(0, 0, d ? d.w : lienzo.width, d ? d.h : lienzo.height); };
+  const blur = (de, a, x, y, sg) => {
+    usar(P.blur, {a: de.t}); hacia(a); gl.uniform2f(P.blur.u.paso, x, y); gl.uniform1f(P.blur.u.sg, sg); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  let ultimo = '';
+  function dibujar(t, giro, brillo) {
+    const bloom = smooth(.16, .5, t), reach = smooth(.26, .56, t), yaw = .5 + t * 2 * PI * .9 + giro, clave = bloom + '|' + reach;
+    const extra = vh - 1920, cy = 712 + extra * .62, gan = hdr ? 1 : .22;
+    if (clave !== ultimo) {
+      construir(bloom, reach); ultimo = clave;
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TW, TH, gl.RGBA, gl.FLOAT, malla);
+    }
+    const comun = p => { gl.uniform1f(p.u.yaw, yaw); gl.uniform2f(p.u.vista, vw, vh); gl.uniform1f(p.u.cy, cy); };
+    // 1. profundidad
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    usar(P.fondo, {malla: tex}); comun(P.fondo); hacia(dest.prof); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.bindVertexArray(vaoFondo);
+    for (const n of t < .15 ? ['stem'] : ['stem', 'tepal']) gl.drawElements(gl.TRIANGLES, idx[n][1], gl.UNSIGNED_INT, idx[n][0] * 4);
+    // 2. letras, luz sumada
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    usar(P.letra, {malla: tex, prof: dest.prof.t, atlas}); comun(P.letra);
+    gl.uniform1f(P.letra.u.t, t); gl.uniform1f(P.letra.u.gan, gan * brillo);
+    hacia(dest.luz); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    for (const {g, vao, n} of letras) {
+      gl.uniform4i(P.letra.u.g, g.row, g.nu, g.nv, 0); gl.uniform1i(P.letra.u.tipo, g.id);
+      gl.uniform1i(P.letra.u.cara, g.face); gl.uniform1f(P.letra.u.tam, g.size);
+      gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    }
+    // 3. resplandor y exposicion
+    gl.bindVertexArray(null); gl.disable(gl.BLEND);
+    blur(dest.luz, dest.a2, 1 / dest.a.w, 0, 3); blur(dest.a2, dest.a, 0, 1 / dest.a.h, 3);
+    blur(dest.a, dest.b2, 1 / dest.b.w, 0, 3.5); blur(dest.b2, dest.b, 0, 1 / dest.b.h, 3.5);
+    usar(P.fin, {a: dest.luz.t, b: dest.a.t, c: dest.b.t}); gl.uniform1f(P.fin.u.gan, gan); hacia(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  // ------------------------------------------------ panel de codigo
+  const TOK = /("""|"[^"]*")|(#.*)|(\b(?:def|for|in|return|if|else|continue)\b)|(\b\d*\.?\d+\b)|(\w+(?=\())/g;
+  const COL = ['#78878c', '#6e7a82', '#be8cf0', '#96ebbe', '#64cde1'];
+  function panel(t) {
+    const k = hud.width / vw, W = 1080, x0 = (vw - W) / 2, y0 = vh - 520, d = h2;
+    d.setTransform(k, 0, 0, k, 0, 0); d.clearRect(0, 0, vw, vh);
+    d.font = '19px "DejaVu Sans Mono",Menlo,Consolas,monospace'; d.textBaseline = 'top';
+    const cw = d.measureText('M').width, txt = (s, x, y, c) => { d.fillStyle = c; d.fillText(s, x, y); };
+    const caja = (x, y, w, h, c) => { d.fillStyle = c; d.fillRect(x, y, w, h); };
+    let n = 0; PASOS.forEach((p, i) => { if (t >= p.t) n = i; });
+    const p = PASOS[n], fin = PASOS[n + 1]?.t ?? 1, L = x0 + 36, R = x0 + W - 36;
+    caja(0, y0, vw, 520, '#05080a'); caja(0, y0, vw, 2, '#3c5f69');
+    txt('lycoris.py > ', L, y0 + 22, '#c8d2d4'); txt(p.fn + '()', L + cw * 13, y0 + 22, COL[4]);
+    txt(p.label, R - cw * p.label.length, y0 + 22, '#5ae18c'); caja(0, y0 + 62, vw, 1, '#202a2e');
+    const chars = p.src.reduce((s, l) => s + l.length + 1, 0), left = floor(chars * min(1, (t - p.t) / (fin - p.t) * 1.12));
+    let cur = 0, acc = 0;
+    for (; cur < p.src.length - 1 && acc + p.src[cur].length + 1 < left; cur++) acc += p.src[cur].length + 1;
+    const top = max(0, cur - 8);
+    for (let i = top; i <= cur; i++) {
+      const y = y0 + 78 + (i - top) * 34, s = i === cur ? p.src[i].slice(0, max(0, left - acc)) : p.src[i];
+      if (i === cur) { caja(0, y - 6, vw, 31, '#0a1e1c'); caja(x0 > 1 ? x0 : 0, y - 6, 5, 31, '#5ae18c'); }
+      txt(String(p.first + i).padStart(3), x0 + 30, y, '#505f62');
+      let at = 0;
+      for (const m of s.matchAll(TOK)) {
+        txt(s.slice(at, m.index), x0 + 100 + at * cw, y, '#cdd6d8');
+        txt(m[0], x0 + 100 + m.index * cw, y, COL[m.slice(1).findIndex(Boolean)]); at = m.index + m[0].length;
+      }
+      txt(s.slice(at), x0 + 100 + at * cw, y, '#cdd6d8');
+    }
+    const y = vh - 54, b = floor(t * 30), g = total.toLocaleString('en-US') + ' glifos';
+    caja(0, y - 16, vw, 1, '#202a2e');
+    txt(`frame ${String(min(FRAMES, floor(t * (FRAMES - 1)) + 1)).padStart(3, '0')}/${FRAMES}`, L, y, '#a5afb2');
+    txt('[' + '#'.repeat(b) + '-'.repeat(30 - b) + ']', x0 + 360, y, COL[2]); txt(g, R - cw * g.length, y, '#a5afb2');
+  }
+
+  // ------------------------------------------------ tiempo y gestos
+  let giro = 0, vel = 0, dedo = null, prev = 0, reloj = 0;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  lienzo.addEventListener('pointerdown', e => { dedo = e.clientX; vel = 0; lienzo.setPointerCapture(e.pointerId); });
+  lienzo.addEventListener('pointermove', e => { if (dedo === null) return; vel = -(e.clientX - dedo) * .008; giro += vel; dedo = e.clientX; });
+  for (const n of ['pointerup', 'pointercancel']) lienzo.addEventListener(n, () => dedo = null);
+  lienzo.addEventListener('webglcontextlost', e => { e.preventDefault(); vivo = false; });
+  lienzo.addEventListener('webglcontextrestored', () => { ultimo = ''; iniciar(); vivo = true; });
+  addEventListener('resize', () => vivo && medir());
+  function cuadro(ms) {
+    requestAnimationFrame(cuadro);
+    const dt = min(.1, (ms - prev) / 1000); prev = ms; if (!vivo) return;
+    if (dedo === null) { giro += vel; vel *= .94; }
+    if (!quieto.matches) reloj = (reloj + dt) % (DURACION + .8);
+    const t = window.__t ?? (quieto.matches ? .7 : min(1, reloj / DURACION));
+    dibujar(t, giro, window.__t != null || quieto.matches ? 1 : 1 - smooth(DURACION, DURACION + .7, reloj)); panel(t);
+  }
+  iniciar(); requestAnimationFrame(cuadro);
+}
+}
+</script></body></html>
